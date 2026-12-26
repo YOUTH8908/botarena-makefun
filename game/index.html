@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotArena — replayable duel arena for autonomous bots</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<header>
+  <div class="logo">🤖⚔️</div>
+  <div>
+    <h1>BotArena</h1>
+    <p>Sealed-bid delivery duels · 30 orders × 2 playings · deterministic replays</p>
+  </div>
+  <nav>
+    <button class="tab active" data-screen="arena">Arena</button>
+    <button class="tab" data-screen="replay">Replay</button>
+    <button class="tab" data-screen="board">Leaderboard</button>
+    <button class="tab" data-screen="versions">Versions</button>
+    <button class="tab" data-screen="dev">Developer</button>
+  </nav>
+</header>
+
+<main>
+<section id="screen-arena" class="screen active">
+  <div class="controls card">
+    <label>Bot X <select id="botX"></select></label>
+    <label>Bot Y <select id="botY"></select></label>
+    <label>Seed <input id="seedInput" type="number" value="63" min="1"></label>
+    <button id="playBtn" class="primary">▶ Play</button>
+    <button id="backBtn">⏮ Back</button>
+    <button id="stepBtn">Step ⏭</button>
+    <button id="resetBtn">↺ Reset</button>
+    <span id="arenaMeta" class="meta"></span>
+  </div>
+  <div id="panels" class="panels"></div>
+  <div id="orderCard" class="card order-card"></div>
+  <div id="duelResult" class="result"></div>
+  <div id="timeline" class="timeline" aria-label="Order timeline"></div>
+  <table class="rounds"><thead><tr><th>Order</th><th>Size</th><th>Ceiling</th><th>Bid A</th><th>Bid B</th><th>Winner</th><th>Profit</th><th>Score A:B</th></tr></thead>
+  <tbody id="roundTable"></tbody></table>
+  <p class="rules-line">Rules: bid must beat cost (3/unit) and stay ≤ ceiling · lowest valid bid wins and earns bid − cost · equal bids → Seat A · each playing starts at 24 capacity · seats swap for playing 2.</p>
+</section>
+
+<section id="screen-replay" class="screen">
+  <div class="controls card">
+    <label>Bot X <select id="replayX"></select></label>
+    <label>Bot Y <select id="replayY"></select></label>
+    <label>Seed <input id="replaySeed" type="number" value="63" min="1"></label>
+    <button id="replayLoad" class="primary">Open replay</button>
+  </div>
+  <div id="replayBig" class="replay-big card"></div>
+  <div class="controls card">
+    <button id="replayPrev">◀ Prev order</button>
+    <input id="replaySlider" type="range" min="0" max="59" value="17">
+    <span id="replayPos" class="mono"></span>
+    <button id="replayNext">Next order ▶</button>
+  </div>
+  <div id="replayDetail" class="card"></div>
+  <p class="rules-line">Same seed + same bots always rebuild this exact log — the hash proves it.</p>
+</section>
+
+<section id="screen-board" class="screen">
+  <h2>Leaderboard — round-robin, every pair, both seat orders</h2>
+  <p class="meta">25 seeds per pair · 3 league points per win, 1 per draw · average duel score shown.</p>
+  <table class="board"><thead><tr><th>#</th><th>Bot</th><th>W</th><th>D</th><th>L</th><th>Points</th><th>Avg score</th><th>Strategy</th></tr></thead>
+  <tbody id="boardBody"></tbody></table>
+</section>
+
+<section id="screen-versions" class="screen">
+  <h2>Version comparison — identical tasks, both releases</h2>
+  <div class="controls card"><label>Bot version <select id="pairSelect"></select></label></div>
+  <p id="versionSummary" class="result"></p>
+  <table class="board"><thead><tr><th>Opponent</th><th>Old avg</th><th>New avg</th><th>Δ</th></tr></thead>
+  <tbody id="versionBody"></tbody></table>
+  <h3>Orders where the result changed</h3>
+  <ul id="changedList" class="changed"></ul>
+</section>
+
+<section id="screen-dev" class="screen">
+  <h2>Developer — write a bot, share a duel</h2>
+  <div class="dev-grid">
+    <div class="card">
+      <h3>Bot interface</h3>
+      <pre>// A bot sees only the visible state and
+// returns an integer bid, or null to pass.
+export const myBot = {
+  id: 'my-bot', name: 'MyBot', version: '1.0',
+  bid(view) {
+    // view.order {size, ceiling}, view.cost,
+    // view.capacityLeft, view.ordersLeft,
+    // view.score, view.opponentScore, view.seed
+    if (view.capacityLeft &lt; view.order.size) return null;
+    return view.cost + 2; // must beat cost, ≤ ceiling
+  },
+};</pre>
+      <p>Add it to <code>game/src/bots.js</code> BOTS list — Arena, Replay,
+      Leaderboard and Versions pick it up automatically. Keep it deterministic:
+      no Math.random, no Date; use the seed if you need pseudo-randomness.</p>
+    </div>
+    <div class="card">
+      <h3>Duel log export / import (JSON)</h3>
+      <textarea id="logText" rows="12" placeholder="Export the current duel, or paste a duel log here and import it — import re-runs the seed and verifies the hash."></textarea>
+      <div class="controls">
+        <button id="exportBtn">Export current duel</button>
+        <button id="downloadBtn">Download .json</button>
+        <button id="importBtn" class="primary">Import &amp; verify</button>
+      </div>
+      <p id="importResult" class="meta"></p>
+    </div>
+  </div>
+</section>
+</main>
+<footer>BotArena · offline static app · no network, no tracking · MIT</footer>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>
