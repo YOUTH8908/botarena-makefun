@@ -24,16 +24,18 @@ mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) {
-  // Screenshots ship as base64 text (screenshots/<name>.jpg.b64.txt) so the whole entry is plain
-  // UTF-8; decode each back to the JPEG the dossier expects. A real .jpg beside it wins.
   for (const name of readdirSync(join(here, 'screenshots')).sort()) {
-    if (name.endsWith('.jpg.b64.txt')) {
-      const jpg = name.slice(0, -'.b64.txt'.length);
-      if (!existsSync(join(here, 'screenshots', jpg))) {
-        writeFileSync(join(out, 'screenshots', jpg), Buffer.from(readFileSync(join(here, 'screenshots', name), 'utf8'), 'base64'));
-      }
-    } else if (/\.(jpg|jpeg|png)$/i.test(name)) {
-      cpSync(join(here, 'screenshots', name), join(out, 'screenshots', name));
+    if (/\.(jpg|jpeg|png)$/i.test(name)) cpSync(join(here, 'screenshots', name), join(out, 'screenshots', name));
+  }
+}
+// Screenshots also ship as base64 text (screenshots-b64/<name>.jpg.b64.txt, one line each) so the
+// whole entry is plain UTF-8; where no real .jpg shipped, decode back to the JPEG the dossier expects.
+if (existsSync(join(here, 'screenshots-b64'))) {
+  for (const name of readdirSync(join(here, 'screenshots-b64')).sort()) {
+    if (!name.endsWith('.jpg.b64.txt')) continue;
+    const jpg = name.slice(0, -'.b64.txt'.length);
+    if (!existsSync(join(out, 'screenshots', jpg))) {
+      writeFileSync(join(out, 'screenshots', jpg), Buffer.from(readFileSync(join(here, 'screenshots-b64', name), 'utf8'), 'base64'));
     }
   }
 }
